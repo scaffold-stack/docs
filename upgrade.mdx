@@ -28,8 +28,8 @@ The command:
 
 1. Normalizes standard Clarinet layout if needed
 2. Writes `stacksdapp.toml` if missing
-3. Refreshes npm dependencies in `frontend/` and `contracts/`
-4. Runs `npm ci` when a `package-lock.json` is present
+3. Raises Stacks packages that are older than the versions new projects get (see below)
+4. Refreshes npm dependencies in `frontend/` and `contracts/`, with `npm ci` when a `package-lock.json` is present
 5. Runs `stacksdapp generate`
 6. Refreshes `.githooks/pre-commit` (mnemonic guard)
 7. Refreshes bundled agent skill files
@@ -37,41 +37,37 @@ The command:
 
 You should see install progress for both packages, then codegen output.
 
-<Warning>
-  `stacksdapp upgrade` installs the versions already listed in your `package.json` files. It does not raise them. A project created before 0.2.6 needs the extra steps below before it can deploy under Stacks 4.1.
-</Warning>
+### Stacks packages it raises
+
+Since stacksdapp 0.2.7, `upgrade` raises these packages when your project lists an older version or does not list them:
+
+| Folder | Package | Version |
+| --- | --- | --- |
+| `contracts/` | `@stacks/clarinet-sdk` | 4.3.0 |
+| `contracts/` | `@stacks/transactions` | 7.8.0 |
+| `contracts/` | `vitest-environment-clarinet` | ^4.0.0 |
+| `frontend/` | `@stacks/clarinet-sdk` | 4.3.0 |
+| `frontend/` | `@stacks/transactions` | ^7.8.0 |
+| `frontend/` | `@stacks/common`, `@scure/bip32`, `@scure/bip39` | added if missing |
+
+It uses `npm install`, so your lock file is updated and each package stays in the section you list it in. Newer versions, tags, URLs, and `workspace:` specs are left alone. npm sorts the dependency lists when it saves `package.json`.
 
 ## Upgrade a project created before 0.2.6
 
-Stacks 4.1 accepts new contracts only as Clarity 7. Projects created with stacksdapp 0.2.5 or earlier use Clarity 6 and older Stacks packages. Without these steps, `stacksdapp generate` and `stacksdapp test` fail with `epoch field invalid`, and a testnet or mainnet deploy is rejected because the old `@stacks/transactions` publishes as Clarity 4.
+Stacks 4.1 accepts new contracts only as Clarity 7. Projects created with stacksdapp 0.2.5 or earlier use Clarity 6 and older Stacks packages.
 
 <Steps>
   <Step title="Install the new CLI and Clarinet 4.3">
     ```bash
     cargo install stacksdapp
     ```
-    Then install Clarinet 4.3 or newer. See [Prerequisites](/prerequisites#clarinet).
+    You need stacksdapp 0.2.7 or newer. Then install Clarinet 4.3 or newer. See [Prerequisites](/prerequisites#clarinet).
   </Step>
   <Step title="Run upgrade">
     ```bash
     stacksdapp upgrade
     ```
-  </Step>
-  <Step title="Raise the Stacks packages in contracts/">
-    ```bash
-    cd contracts
-    npm install -D --save-exact @stacks/clarinet-sdk@4.3.0 @stacks/transactions@7.8.0
-    npm install -D vitest-environment-clarinet@^4.0.0
-    cd ..
-    ```
-  </Step>
-  <Step title="Raise the Stacks packages in frontend/">
-    ```bash
-    cd frontend
-    npm install -D --save-exact @stacks/clarinet-sdk@4.3.0
-    npm install @stacks/transactions@^7.8.0 @stacks/common@^7.6.0 @scure/bip32@^1.7.0 @scure/bip39@^1.6.0
-    cd ..
-    ```
+    This raises the Stacks packages listed above.
   </Step>
   <Step title="Move contracts to Clarity 7">
     In `contracts/Clarinet.toml`, set `clarity_version = 7` and `epoch = "4.1"` for each contract you will deploy. `stacksdapp doctor` lists the ones still below Clarity 7.
@@ -84,12 +80,16 @@ Stacks 4.1 accepts new contracts only as Clarity 7. Projects created with stacks
   </Step>
 </Steps>
 
+<Note>
+  If you deploy before upgrading, `stacksdapp deploy` stops before signing with "Deploying Clarity 7 needs 7.8.0 or newer". Older `@stacks/transactions` versions publish a Clarity 7 contract as Clarity 4, which Stacks 4.1 rejects.
+</Note>
+
 ### Optional: devnet error reporting
 
 Your project keeps its own `frontend/src/lib/devnet.ts`. Since 0.2.6, new projects show the real error for a failed devnet call, such as `(err u1)`, instead of success. To get that in an older project, replace the file with the 0.2.6 version:
 
 ```bash
-curl -o frontend/src/lib/devnet.ts https://raw.githubusercontent.com/scaffold-stack/scaffold-stack/v0.2.6/crates/scaffold/frontend-template/src/lib/devnet.ts
+curl -o frontend/src/lib/devnet.ts https://raw.githubusercontent.com/scaffold-stack/scaffold-stack/v0.2.7/crates/scaffold/frontend-template/src/lib/devnet.ts
 ```
 
 Skip this if you changed `devnet.ts` yourself.

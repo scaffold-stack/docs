@@ -57,6 +57,7 @@ No scaffold-stacks project found...
 | Interactive prompt hangs | Add `--yes` |
 | Tx in mempool, not confirmed | Normal without `--wait-confirm`; check explorer |
 | Wrong network | Match `--network` to settings file and wallet network |
+| "Deploying Clarity 7 needs 7.8.0 or newer" | Your project is from before 0.2.6. Run `stacksdapp upgrade` to raise `@stacks/transactions`, then deploy again. See [Upgrade a project](/upgrade) |
 | "can only be deployed as Clarity 7" | The network is in epoch 4.1. Set `clarity_version = 7` and `epoch = "4.1"` for each listed contract, then run `stacksdapp check && stacksdapp test`. See [Clarity versions](/clarity-versions#moving-a-contract-to-clarity-7) |
 
 ### Devnet

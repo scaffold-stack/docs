@@ -183,6 +183,8 @@ Expects `Clarinet.toml` at repo root **or** `contracts/Clarinet.toml`. Normalize
 
 Refresh npm deps, regenerate bindings, refresh git hooks and agent skill. Non-destructive to user contracts.
 
+Raises Stacks packages older than the template versions (`@stacks/clarinet-sdk` 4.3.0, `@stacks/transactions` 7.8.0, and related packages), so a project created before 0.2.6 can test and deploy Clarity 7. It does not change `clarity_version`, `epoch`, or your contracts.
+
 ```bash
 stacksdapp upgrade
 ```
