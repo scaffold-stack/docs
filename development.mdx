@@ -4,7 +4,7 @@ description: "Day-to-day Stacks dApp development with stacksdapp — edit Clarit
 keywords: ["Stacks developer workflow", "stacksdapp dev", "Clarity development", "Scaffold Stacks"]
 ---
 
-Edit Clarity contracts, regenerate bindings, run tests, and redeploy. Requires Clarinet **3.23+** for Clarity 6 devnet. Run `stacksdapp doctor` if you hit toolchain errors.
+Edit Clarity contracts, regenerate bindings, run tests, and redeploy. Requires Clarinet **4.3+** for Clarity 7 and the epoch 4.1 devnet. Run `stacksdapp doctor` if you hit toolchain errors.
 
 ## Contents
 
@@ -51,7 +51,7 @@ The `multiply` function appears in the debug UI after regeneration and redeploym
 stacksdapp add relayer
 stacksdapp add token --template sip010
 stacksdapp add nft --template sip009
-stacksdapp add legacy --clarity-version 5
+stacksdapp add legacy --clarity-version 6   # simnet tests only
 ```
 
 Each command creates the `.clar` file, a Vitest test file, updates `Clarinet.toml` with the correct epoch, and regenerates bindings.
@@ -93,7 +93,7 @@ my-app/
 ├── .githooks/pre-commit         # mnemonic guard
 ├── .cursor/skills/scaffold-stacks/
 ├── contracts/
-│   ├── Clarinet.toml            # clarity_version = 6, epoch = "4.0"
+│   ├── Clarinet.toml            # clarity_version = 7, epoch = "4.1"
 │   ├── .cache/
 │   ├── settings/
 │   │   ├── Devnet.toml

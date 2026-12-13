@@ -31,7 +31,7 @@ Scaffold Stacks handles deploy, bindings, and frontend — **you still write Cla
 
 ```bash
 # edit contracts/contracts/my-contract.clar
-stacksdapp check          # Clarinet type-check + check_checker
+stacksdapp check          # Clarinet type-check and lints
 stacksdapp test           # Vitest + simnet in contracts/tests/
 stacksdapp generate       # refresh frontend hooks
 stacksdapp deploy --network testnet --yes
@@ -39,7 +39,7 @@ stacksdapp deploy --network testnet --yes
 
 Contract tests live in `contracts/tests/*.test.ts` — no Docker. See [Testing](/testing).
 
-Default new projects use **Clarity 6** (epoch 4.0). See [Clarity versions](/clarity-versions).
+New projects use **Clarity 7** (epoch 4.1). See [Clarity versions](/clarity-versions).
 
 ## Syntax essentials
 
@@ -136,6 +136,6 @@ Low-level token primitives:
 ## Next steps
 
 - [Contracts](/contracts) — add and test contracts
-- [Clarity versions](/clarity-versions) — C4/C5/C6 epoch mapping
+- [Clarity versions](/clarity-versions) — Clarity 4 to 7 epoch mapping and migration
 - [SIP standards](/sip-standards) — token and NFT templates
 - [Workflows](/workflows) — common development patterns

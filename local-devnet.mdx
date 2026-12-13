@@ -23,7 +23,7 @@ Run a local Bitcoin and Stacks chain with Docker, then point the Next.js debug U
 | Requirement | Notes |
 | --- | --- |
 | Docker Desktop | Installed and running |
-| Clarinet | 3.23+ (Clarity 6 / epoch 4.0) |
+| Clarinet | 4.3+ (Clarity 7 / epoch 4.1) |
 | RAM | 8 GB+ recommended |
 
 ```bash
@@ -56,6 +56,12 @@ stacksdapp deploy --network devnet
 
 Devnet waits until each contract is on the local node at `http://127.0.0.1:20443`. It does not ask for the testnet confirmation prompt.
 
+Clarity 7 contracts wait for epoch 4.1, which starts at burn block 170. On a fresh chain that takes a few minutes, and deploy waits for you.
+
+<Note>
+  Clarinet publishes the project's contracts itself when the chain boots. Your first `stacksdapp deploy` therefore finds the names taken and deploys `counter-v2`. This is expected. See [Redeploy](#redeploy).
+</Note>
+
 ## Open the frontend
 
 In a third terminal, after the chain is up:
@@ -70,6 +76,8 @@ The debug UI says **Choose Wallet** and lists the funded devnet accounts with ba
 
 Browser calls go through the Next.js rewrite `/devnet-node` to stacks-core on port `20443`. Stacks-api on port `3999` is off.
 
+Write calls show the real result. The debug UI reads each transaction's outcome from the node, so a call that returns `(err u1)` or is aborted by a post-condition shows the error, as on testnet. Devnet writes use a fixed 0.1 STX fee, paid from the burner account.
+
 Regenerate bindings yourself when you edit contracts. `stacksdapp dev` does not watch files:
 
 ```bash
@@ -80,7 +88,7 @@ stacksdapp generate --watch
 
 `contracts/settings/Devnet.toml` ships public burner accounts (`deployer`, `wallet_1`, `wallet_2`, `wallet_3`). Choose Wallet uses those keys. No real STX and no browser wallet are required.
 
-The same file includes the PoX stacking orders the epoch 4.0 snapshot expects. Leave those orders and the epoch heights as they are.
+The same file includes the PoX stacking orders Clarinet's devnet snapshot expects. Leave those orders and the epoch heights as they are.
 
 <Warning>
   These mnemonics are public and local-only. Never reuse them on testnet or mainnet, and never commit a real deployer seed.
@@ -104,11 +112,11 @@ stacksdapp deploy --network devnet --no-auto-version
 
 ## Clarinet versions
 
-Clarinet **3.23 or 3.24** starts stacks-node 4.0.1, which stops mining at the first PoX reward-cycle boundary after the epoch 4.0 snapshot. `stacksdapp dev` points that devnet at stacks-node and stacks-signer 4.0.5, keeps Clarinet's devnet sBTC settings, stakes the devnet wallets before the next reward cycle, and mines one Bitcoin block when the chain has been quiet. Clarinet's miner takes over once it is running.
+Clarinet **4.3 and newer** run stacks-node and stacks-signer 4.1.0, with epoch 4.0 at burn block 162 and epoch 4.1 at burn block 170. `stacksdapp dev` leaves the chain to Clarinet.
 
-Clarinet **3.26 and newer** already ships that node. `stacksdapp dev` leaves the chain to Clarinet: no image pin, no extra miner, and no extra stake.
+`stacksdapp dev` stops with exit code 3 on an older Clarinet. A `Devnet.toml` that still pins a stacks-node or stacks-signer image older than 4.1.0 (stacksdapp 0.2.4 and 0.2.5 pinned 4.0.5) has that pin removed, so Clarinet starts its own images.
 
-Testnet and mainnet are unchanged.
+The first start downloads the 4.1.0 images, which can take several minutes.
 
 ## Stop and reset
 
@@ -139,4 +147,4 @@ If boot cannot grab its ports:
 
 Use devnet for offline work and for trying the debug UI against a local chain. Use [testnet](/testnet) when you want a public network, a browser wallet, and a deploy you can share.
 
-Devnet blocks are slower than testnet because Bitcoin blocks are paced at 45 seconds so the signer can cross PoX reward cycles.
+Devnet blocks are slower than testnet. Clarinet paces Bitcoin blocks at 45 seconds, so an idle chain makes about one Stacks block every 45 seconds.

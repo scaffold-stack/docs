@@ -132,6 +132,14 @@ Import `scaffoldConfig` from `@/scaffold.config` for `network`, `nodeUrl`, `isDe
 
 **Do not** expect Leather or Xverse on devnet. Choose Wallet lists the public burner accounts from `contracts/settings/Devnet.toml`.
 
+### Transaction status
+
+On testnet and mainnet, write hooks poll the Hiro API until the transaction succeeds or aborts.
+
+Devnet has no Hiro API. `lib/devnet.ts` waits until the sender's nonce passes the transaction, then reads its result by replaying recent blocks on the node. A call that returns `(err …)`, hits a runtime error, or fails a post-condition reports the abort and its message in `txStatusError`, as on testnet. If the node cannot replay blocks, a mined transaction reports success.
+
+Devnet writes take the nonce from the node and pay a fixed 0.1 STX fee, so they do not depend on a fee estimator.
+
 <Warning>
   Never reuse devnet burner mnemonics on testnet or mainnet.
 </Warning>
@@ -159,10 +167,13 @@ SIP-010 / SIP-009 hooks follow the same pattern. See [SIP standards](/sip-standa
 
 ## Parsing read-only data
 
-Read-only hooks return **cvToValue output**, not plain JavaScript numbers. SIP-010 `get-balance` typically returns:
+Read-only hooks return a **response object**, not a bare number. The generated code decodes results with `readClarity` in `src/lib/clarity.ts`. For a `(response uint uint)` function such as SIP-010 `get-balance`:
 
 ```ts
-{ type: "uint", value: "1500000" }
+// hook.data after a successful get-balance
+{ ok: true, value: 1500000n }
+// failed read
+{ ok: false, value: 1n }
 ```
 
 **Wrong** (throws `Cannot convert [object Object] to a BigInt`):
@@ -171,17 +182,16 @@ Read-only hooks return **cvToValue output**, not plain JavaScript numbers. SIP-0
 BigInt(hook.data)
 ```
 
-**Right** — unwrap first:
+**Right**: check the `ok` flag, then format the bigint:
 
 ```tsx
 function clarityUintToBigInt(raw: unknown): bigint | null {
   if (raw === null || raw === undefined) return null;
   if (typeof raw === "bigint") return raw;
-  if (typeof raw === "string" && raw !== "") return BigInt(raw);
-  if (typeof raw === "object") {
-    const obj = raw as { type?: string; value?: unknown };
-    if (obj.type === "uint" || obj.type === "int") return BigInt(String(obj.value));
-    if ("value" in obj && obj.value != null) return clarityUintToBigInt(obj.value);
+  if (typeof raw === "object" && "ok" in raw) {
+    const response = raw as { ok: boolean; value: unknown };
+    if (!response.ok) return null;
+    return clarityUintToBigInt(response.value);
   }
   return null;
 }

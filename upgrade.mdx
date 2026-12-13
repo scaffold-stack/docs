@@ -1,18 +1,10 @@
 ---
 title: "Upgrade a project"
-description: "Upgrade Scaffold Stacks dependencies, regenerate TypeScript bindings and React hooks, and refresh the agent skill with stacksdapp upgrade."
-keywords: ["Scaffold Stacks upgrade", "stacksdapp upgrade", "regenerate Clarity bindings", "Stacks project update"]
+description: "Upgrade a Scaffold Stacks project with stacksdapp upgrade, and move a project created before 0.2.6 to Clarinet 4.3, Clarity 7, and Stacks 4.1."
+keywords: ["Scaffold Stacks upgrade", "stacksdapp upgrade", "Clarity 7 upgrade", "Stacks 4.1", "regenerate Clarity bindings", "Stacks project update"]
 ---
 
 Run `stacksdapp upgrade` on an existing Scaffold Stacks project to refresh npm dependencies, regenerate TypeScript bindings, update git hooks, and refresh the bundled agent skill. It does not rescaffold your repo or overwrite application code.
-
-## Contents
-
-- [Requirements](#requirements)
-- [Run upgrade](#run-upgrade)
-- [When to use it](#when-to-use-it)
-- [Init vs upgrade](#init-vs-upgrade)
-- [After upgrading](#after-upgrading)
 
 ## Requirements
 
@@ -23,7 +15,7 @@ Your project must already use the scaffold layout:
 | `contracts/Clarinet.toml` | Yes |
 | `frontend/package.json` | Yes |
 
-Clarinet **3.23+** is required. Run `stacksdapp doctor` to verify your toolchain.
+Clarinet **4.3+** is required. Run `stacksdapp doctor` to verify your toolchain.
 
 ## Run upgrade
 
@@ -44,6 +36,63 @@ The command:
 8. Sets `git config core.hooksPath .githooks` when in a git repo
 
 You should see install progress for both packages, then codegen output.
+
+<Warning>
+  `stacksdapp upgrade` installs the versions already listed in your `package.json` files. It does not raise them. A project created before 0.2.6 needs the extra steps below before it can deploy under Stacks 4.1.
+</Warning>
+
+## Upgrade a project created before 0.2.6
+
+Stacks 4.1 accepts new contracts only as Clarity 7. Projects created with stacksdapp 0.2.5 or earlier use Clarity 6 and older Stacks packages. Without these steps, `stacksdapp generate` and `stacksdapp test` fail with `epoch field invalid`, and a testnet or mainnet deploy is rejected because the old `@stacks/transactions` publishes as Clarity 4.
+
+<Steps>
+  <Step title="Install the new CLI and Clarinet 4.3">
+    ```bash
+    cargo install stacksdapp
+    ```
+    Then install Clarinet 4.3 or newer. See [Prerequisites](/prerequisites#clarinet).
+  </Step>
+  <Step title="Run upgrade">
+    ```bash
+    stacksdapp upgrade
+    ```
+  </Step>
+  <Step title="Raise the Stacks packages in contracts/">
+    ```bash
+    cd contracts
+    npm install -D --save-exact @stacks/clarinet-sdk@4.3.0 @stacks/transactions@7.8.0
+    npm install -D vitest-environment-clarinet@^4.0.0
+    cd ..
+    ```
+  </Step>
+  <Step title="Raise the Stacks packages in frontend/">
+    ```bash
+    cd frontend
+    npm install -D --save-exact @stacks/clarinet-sdk@4.3.0
+    npm install @stacks/transactions@^7.8.0 @stacks/common@^7.6.0 @scure/bip32@^1.7.0 @scure/bip39@^1.6.0
+    cd ..
+    ```
+  </Step>
+  <Step title="Move contracts to Clarity 7">
+    In `contracts/Clarinet.toml`, set `clarity_version = 7` and `epoch = "4.1"` for each contract you will deploy. `stacksdapp doctor` lists the ones still below Clarity 7.
+  </Step>
+  <Step title="Check, regenerate, and test">
+    ```bash
+    stacksdapp check && stacksdapp generate && stacksdapp test
+    ```
+    Fix anything the stricter Clarity 7 checker reports. See [Clarity versions](/clarity-versions#what-clarity-7-rejects-that-clarity-6-accepted).
+  </Step>
+</Steps>
+
+### Optional: devnet error reporting
+
+Your project keeps its own `frontend/src/lib/devnet.ts`. Since 0.2.6, new projects show the real error for a failed devnet call, such as `(err u1)`, instead of success. To get that in an older project, replace the file with the 0.2.6 version:
+
+```bash
+curl -o frontend/src/lib/devnet.ts https://raw.githubusercontent.com/scaffold-stack/scaffold-stack/v0.2.6/crates/scaffold/frontend-template/src/lib/devnet.ts
+```
+
+Skip this if you changed `devnet.ts` yourself.
 
 ## When to use it
 

@@ -55,7 +55,7 @@ With `--json`, failures include `"ok": false`, `"code"`, and `"exit_code"`.
 
 ```bash
 stacksdapp --version
-stacksdapp doctor              # prerequisite checks (Clarinet 3.23+)
+stacksdapp doctor              # prerequisite checks (Clarinet 4.3+)
 stacksdapp doctor --strict     # warnings become non-zero exit
 stacksdapp completions bash    # shell completions
 ```
@@ -65,11 +65,11 @@ stacksdapp completions bash    # shell completions
 | `stacksdapp new <name>` | Scaffold a new monorepo |
 | `stacksdapp init` | Adopt an existing Clarinet project ([guide](/adopt-existing)) |
 | `stacksdapp upgrade` | Refresh deps, bindings, hooks, and agent skill ([guide](/upgrade)) |
-| `stacksdapp doctor` | Check Rust, Node, Clarinet 3.23+, Docker, git hooks |
+| `stacksdapp doctor` | Check Rust, Node, Clarinet 4.3+, Docker, git hooks, Clarity versions |
 | `stacksdapp add <name>` | Add a blank Clarity contract |
 | `stacksdapp add <name> --template sip010` | SIP-010 fungible token |
 | `stacksdapp add <name> --template sip009` | SIP-009 NFT |
-| `stacksdapp add <name> --clarity-version 5` | Add with Clarity 5 (epoch 3.4) |
+| `stacksdapp add <name> --clarity-version 6` | Add with an older Clarity version (simnet tests only) |
 | `stacksdapp generate` | Regenerate TypeScript bindings ([guide](/code-generation)) |
 | `stacksdapp generate --watch` | Regenerate on `.clar` changes |
 | `stacksdapp test` | Contract and frontend tests ([guide](/testing)) |
@@ -94,7 +94,7 @@ stacksdapp new my-dapp
 stacksdapp new my-dapp --no-git    # skip git init
 ```
 
-Creates contracts, frontend, `stacksdapp.toml`, git hooks, agent skill, and a default counter contract (Clarity 6).
+Creates contracts, frontend, `stacksdapp.toml`, git hooks, agent skill, and a default counter contract (Clarity 7).
 
 ## add
 
@@ -108,7 +108,7 @@ stacksdapp add nft --template sip009
 | Flag | Default | Description |
 | --- | --- | --- |
 | `--template` | `blank` | `blank`, `sip010`, or `sip009` |
-| `--clarity-version` | `6` | `4`, `5`, or `6` (sets matching epoch) |
+| `--clarity-version` | `7` | `4`, `5`, `6`, or `7` (sets matching epoch). Testnet and mainnet accept only `7` |
 
 Creates `contracts/contracts/<name>.clar`, updates `Clarinet.toml`, adds trait requirements for SIP templates, and regenerates bindings.
 
@@ -152,6 +152,8 @@ stacksdapp deploy --network testnet --yes
 | `--wait-confirm` | Poll until confirmed on-chain (testnet/mainnet) |
 | `--no-auto-version` | Fail instead of renaming on collision (`counter` → `counter-v2`) on devnet, testnet, and mainnet |
 
+Before signing, deploy reads the network's epoch. In epoch 4.1 it stops with exit code 8 if a contract is below Clarity 7, and names each one. Devnet deploy waits for each contract's epoch (Clarity 7 waits for burn block 170). See [Clarity versions](/clarity-versions).
+
 Guides: [testnet](/testnet) · [mainnet](/mainnet) · [local devnet](/local-devnet)
 
 ## test, check, clean
@@ -189,7 +191,7 @@ Guide: [Upgrade a project](/upgrade)
 
 ### doctor
 
-Checks Rust 1.75+, Node 20+, Clarinet 3.23+, Docker (for devnet), git hooks path.
+Checks Rust 1.75+, Node 20+, Clarinet 4.3+, Docker (for devnet), git hooks path, and contracts below Clarity 7.
 
 ```bash
 stacksdapp doctor

@@ -1,92 +1,118 @@
 ---
 title: "Clarity versions"
-description: "Clarity 4, 5, and 6 version support in Scaffold Stacks — epoch mapping, Clarinet 3.23+ requirements, and migration guidance for Stacks smart contracts."
-keywords: ["Clarity 6", "Clarity versions", "Stacks epoch", "Clarinet 3.23", "Scaffold Stacks"]
+description: "Clarity 7 is the default in Scaffold Stacks since Stacks 4.1. Epoch mapping, Clarinet 4.3+ requirements, and how to move Clarity 4, 5, or 6 contracts to Clarity 7."
+keywords: ["Clarity 7", "Clarity versions", "Stacks 4.1", "Stacks epoch", "Clarinet 4.3", "Scaffold Stacks"]
 ---
 
-Scaffold Stacks supports Clarity 4, 5, and 6. **New projects default to Clarity 6** with epoch `4.0`.
+Scaffold Stacks supports Clarity 4, 5, 6, and 7. **New projects default to Clarity 7** with epoch `4.1`.
 
-## Contents
-
-- [Version and epoch mapping](#version-and-epoch-mapping)
-- [Adding contracts](#adding-contracts)
-- [Downgrading an existing project](#downgrading-an-existing-project)
-- [Deploy implications](#deploy-implications)
-- [When to use which version](#when-to-use-which-version)
+Stacks 4.1 (SIP-046) activated on testnet at burn block 45,300 and on mainnet at Bitcoin block 979,500. Since then, testnet and mainnet accept a new contract only as Clarity 7. Contracts deployed earlier keep their version and keep running.
 
 ## Version and epoch mapping
 
 | clarity_version | epoch | Use case |
 | --- | --- | --- |
-| **6** (default) | `"4.0"` | New contracts and projects |
-| **5** | `"3.4"` | Legacy contracts, backward compatibility |
-| **4** | `"3.0"` | Older contracts |
+| **7** (default) | `"4.1"` | New contracts. The only version testnet and mainnet accept for a new deploy |
+| **6** | `"4.0"` | Simnet tests of code written for Clarity 6 |
+| **5** | `"3.4"` | Simnet tests of legacy contracts |
+| **4** | `"3.0"` | Simnet tests of older contracts |
 
-`clarity_version` and `epoch` must match. Clarinet 3.23+ treats ambiguous configs as epoch 4.0. A C5 contract with `epoch = "4.0"` will misbehave on devnet deploy.
+`clarity_version` and `epoch` must match. Never leave `clarity_version = 5` with `epoch = "4.1"`.
 
 Each contract entry in `contracts/Clarinet.toml` looks like:
 
 ```toml
 [contracts.counter]
 path = "contracts/counter.clar"
-clarity_version = 6
-epoch = "4.0"
+clarity_version = 7
+epoch = "4.1"
 ```
 
 ## Adding contracts
 
 ```bash
-# Default C6 + epoch 4.0
+# Default: Clarity 7, epoch 4.1
 stacksdapp add my-contract
-
-# Legacy C5 + epoch 3.4 (automatic)
-stacksdapp add legacy --clarity-version 5
-
-# C4 + epoch 3.0
-stacksdapp add old --clarity-version 4
 ```
 
-The `add` command writes the correct epoch into `Clarinet.toml` for the new contract entry. Contract templates (`sip010`, `sip009`) inherit `--clarity-version` (default 6).
+Older versions still work for simnet tests:
 
-## Downgrading an existing project
+```bash
+stacksdapp add legacy --clarity-version 6   # epoch 4.0
+```
 
-If changing C6 to C5 manually:
+The `add` command writes the matching epoch into `Clarinet.toml` and warns when the version cannot be deployed. Contract templates (`sip010`, `sip009`) inherit `--clarity-version` (default 7).
 
-1. Set `clarity_version = 5` **and** `epoch = "3.4"` on each affected `[contracts.*]` entry
-2. Regenerate deployment plans:
-   ```bash
-   cd contracts
-   clarinet deployments generate --devnet
-   clarinet deployments generate --testnet
-   ```
-3. Run `stacksdapp check && stacksdapp test`
-4. Redeploy
+## Moving a contract to Clarity 7
 
-Never leave `clarity_version = 5` with `epoch = "4.0"`.
+`stacksdapp deploy` reads the target network's epoch and stops before signing when a contract is set below Clarity 7. The message names each contract. To migrate:
+
+<Steps>
+  <Step title="Set the version and epoch">
+    In `contracts/Clarinet.toml`, set `clarity_version = 7` **and** `epoch = "4.1"` on each affected `[contracts.*]` entry.
+  </Step>
+  <Step title="Check and test">
+    ```bash
+    stacksdapp check && stacksdapp test
+    ```
+  </Step>
+  <Step title="Fix what the stricter checker reports">
+    See the list below, then deploy again.
+  </Step>
+</Steps>
+
+`stacksdapp doctor` lists contracts that are still below Clarity 7.
+
+### What Clarity 7 rejects that Clarity 6 accepted
+
+These apply only to contracts deployed in epoch 4.1 or later. No built-in functions were added or removed.
+
+- Tuples with different fields no longer unify (`if` branches, `is-eq`, list literals)
+- Wrong argument counts fail analysis, including `map-set`, `map-insert`, `map-delete`, `var-set`, and `get-block-info?`
+- A `let` binding with the same name as a top-level constant, data var, map, or function
+- `replace-at?` with an element that is empty at analysis time
+- A new `define-trait` with a reserved method name
+- The result type of `fold` is the least supertype of the initial value and the callback's return type
+
+Runtime changes for all contracts:
+
+- Contract names inside Clarity values are limited to 40 bytes
+- A contract-call transaction that targets a `define-read-only` function fails with `NoSuchPublicFunction`. Read read-only functions with a read-only call (the generated hooks already do this), never through the wallet
+- `from-consensus-buff?` returns `none` for a tuple without exactly the declared fields
+
+Source: [Epoch 4.1 consensus changes](https://docs.stacks.co/reference/epoch-4-1-consensus-changes)
 
 ## Deploy implications
 
 ### Testnet and mainnet
 
-- Direct broadcast via `@stacks/transactions`
-- Works for C4, C5, and C6 when the node supports the epoch
+- Clarity 7 only for new contracts. Deploy checks the node's epoch and refuses older versions before anything is signed. If the node cannot be reached, it still requires Clarity 7
+- Clarity 7 contracts go out as an unversioned publish, which is what epoch 4.1 expects
 - No Docker required
 
 ### Devnet
 
-- **Clarity 6** requires **Clarinet 3.23+** and the epoch 4.0 devnet snapshot
-- C5/C6 deploys wait for epoch burn height before broadcasting
-- Devnet `settings/Devnet.toml` includes PoX stacking orders required for the epoch 4.0 snapshot. Do not remove them
+- Requires **Clarinet 4.3+**, which runs stacks-node 4.1.0 with epoch 4.1 at burn block 170
+- Deploy waits for each contract's epoch before broadcasting, so Clarity 7 waits for burn block 170
+- `settings/Devnet.toml` includes PoX stacking orders that Clarinet's devnet snapshot expects. Do not remove them
 
 Run `stacksdapp doctor` to verify your Clarinet version.
+
+## Testing older versions
+
+Contract tests run on simnet, with no Docker. Simnet runs each contract at its declared version and epoch, so Clarity 4, 5, and 6 contracts still test.
+
+```bash
+stacksdapp test
+```
 
 ## When to use which version
 
 | Scenario | Recommendation |
 | --- | --- |
-| New dApp | C6 (default) |
-| Porting existing C5 contract | `--clarity-version 5` or manual 3.4 epoch |
-| Audited C5 codebase | Keep C5. Do not upgrade epoch without audit |
-| Mainnet production | Match deployed epoch. Test on testnet first |
+| New dApp | Clarity 7 (default) |
+| Anything you will deploy to testnet or mainnet | Clarity 7 |
+| Testing an existing Clarity 5 or 6 contract locally | `--clarity-version 5` or `6` |
+| Mainnet production | Clarity 7. Test on testnet first |
 
 After any version change, run `stacksdapp generate` so TypeScript bindings stay aligned.

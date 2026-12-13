@@ -4,7 +4,7 @@ description: "Create, test, and manage Clarity smart contracts in Scaffold Stack
 keywords: ["Clarity smart contracts", "Stacks contracts", "stacksdapp add", "Scaffold Stacks contracts", "Clarinet"]
 ---
 
-Add, test, and deploy Clarity contracts with auto-generated TypeScript bindings. New projects default to **Clarity 6** (epoch 4.0).
+Add, test, and deploy Clarity contracts with auto-generated TypeScript bindings. New projects default to **Clarity 7** (epoch 4.1).
 
 ## Contents
 
@@ -20,7 +20,7 @@ Add, test, and deploy Clarity contracts with auto-generated TypeScript bindings.
 Use the CLI to add new contracts to your project:
 
 ```bash
-# Create a blank contract (Clarity 6 by default)
+# Create a blank contract (Clarity 7 by default)
 stacksdapp add message
 
 # Create a SIP-010 fungible token
@@ -29,9 +29,11 @@ stacksdapp add my-token --template sip010
 # Create a SIP-009 NFT
 stacksdapp add my-nft --template sip009
 
-# Legacy Clarity 5 contract
-stacksdapp add legacy-token --template sip010 --clarity-version 5
+# Older Clarity version, for simnet tests only
+stacksdapp add legacy-token --template sip010 --clarity-version 6
 ```
+
+Testnet and mainnet accept only Clarity 7 for new contracts. Move an older contract to Clarity 7 before you deploy it. See [Clarity versions](/clarity-versions#moving-a-contract-to-clarity-7).
 
 Each command creates the `.clar` file, a Vitest test, updates `Clarinet.toml` with the correct epoch, adds trait requirements for SIP templates, and regenerates TypeScript bindings.
 

@@ -66,10 +66,10 @@ Every navigable page should help users find Scaffold Stacks via search (Google, 
 
 - Put walkthroughs, layout examples, and tutorials in **Guides** (sidebar groups)
 - Keep **CLI reference** (`cli/commands`) to syntax, flags, and short links into Guides
-- Document Clarinet **3.23+**, Clarity 6 default, `doctor --strict`, git hooks, agent skill, the three-command devnet flow (`stacksdapp dev`, then `deploy --network devnet`, then `dev --network devnet`), ABI cache, `generate --watch`, `--clarity-version`, `--yes` deploy. `--auto-deploy` and `--keep-state` are ignored
+- Document Clarinet **4.3+**, Clarity 7 default (Stacks 4.1 accepts only Clarity 7 for new contracts), the pre-0.2.6 upgrade steps, `doctor --strict`, git hooks, agent skill, the three-command devnet flow (`stacksdapp dev`, then `deploy --network devnet`, then `dev --network devnet`), ABI cache, `generate --watch`, `--clarity-version`, `--yes` deploy. `--auto-deploy` and `--keep-state` are ignored
 - Include guides: quickstart, workflows, adopt-existing, upgrade, project-layout, frontend, sip-standards, clarity-language, troubleshooting
 - Include sample contracts and testing patterns
 - Cover deployment workflows (testnet / mainnet / local-devnet)
 - Don't document internal crate implementation details
 - Don't include marketing copy (keep technical focus)
-- Prefer documenting features shipped through the latest scaffold; call out Clarity 6, epoch 4.0, and bundled agent skill in guide copy
+- Prefer documenting features shipped through the latest scaffold; call out Clarity 7, epoch 4.1, and bundled agent skill in guide copy

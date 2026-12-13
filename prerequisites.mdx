@@ -1,13 +1,13 @@
 ---
 title: "Prerequisites"
-description: "Install Rust, Node.js, Clarinet 3.23+, and a Stacks wallet before using stacksdapp and Scaffold Stacks to build Clarity smart contract dApps."
+description: "Install Rust, Node.js, Clarinet 4.3+, and a Stacks wallet before using stacksdapp and Scaffold Stacks to build Clarity smart contract dApps."
 keywords: ["Stacks prerequisites", "Clarinet install", "stacksdapp install", "Scaffold Stacks setup", "Stacks development environment"]
 ---
 
 Install the tools below before using Scaffold Stacks. All versions listed are minimums.
 
 <Tip>
-  Run `stacksdapp doctor` after installing the CLI — it checks Rust, Node, Clarinet 3.23+, Docker, and git in one pass.
+  Run `stacksdapp doctor` after installing the CLI. It checks Rust, Node, Clarinet 4.3+, Docker, and git in one pass.
 </Tip>
 
 ## Requirements
@@ -16,7 +16,7 @@ Install the tools below before using Scaffold Stacks. All versions listed are mi
 | --- | --- | --- |
 | Rust | 1.75+ | Building and installing the CLI |
 | Node.js | 20+ | Frontend and contract tests |
-| Clarinet | 3.23+ | Contract toolchain and Clarity 6 devnet |
+| Clarinet | 4.3+ | Contract toolchain, Clarity 7, and the epoch 4.1 devnet |
 | Leather or Xverse | latest | Testnet and mainnet wallet flows |
 | Docker Desktop | latest | Local devnet only |
 
@@ -41,7 +41,7 @@ cargo install --path cli
 stacksdapp doctor
 ```
 
-Checks Rust, Node.js, Clarinet 3.23+, Docker (for devnet), git, and git hooks path.
+Checks Rust, Node.js, Clarinet 4.3+, Docker (for devnet), git, git hooks path, and contracts below Clarity 7.
 
 For CI pipelines, use strict mode to fail on warnings:
 
@@ -88,17 +88,19 @@ npm --version
 
 ## Clarinet
 
-Scaffold Stacks templates target Clarinet SDK 3.23+ and default to **Clarity 6** (epoch 4.0).
+Scaffold Stacks templates target Clarinet SDK 4.3+ and default to **Clarity 7** (epoch 4.1).
+
+On Apple Silicon Macs and Linux, install with Homebrew:
 
 ```bash
-# macOS with Homebrew
 brew install clarinet
-
-# Or build from source
-git clone https://github.com/stx-labs/clarinet
-cd clarinet
-cargo install --path .
 ```
+
+On Intel Macs and Windows, download a binary from [Clarinet releases](https://github.com/stx-labs/clarinet/releases). Homebrew has no prebuilt Clarinet 4.3 for Intel Macs and builds it from source, which is slow and can fail.
+
+<Note>
+  `cargo install clarinet` does not work. That crate is an empty placeholder.
+</Note>
 
 Verify:
 
@@ -106,7 +108,7 @@ Verify:
 clarinet --version
 ```
 
-Clarinet 3.23+ is required for Clarity 6 devnet. Testnet and mainnet deploy work with earlier 3.21+ releases, but `stacksdapp doctor` expects 3.23+.
+Clarinet 4.3+ is required. `check`, `deploy`, and `stacksdapp dev` stop with exit code 3 on an older Clarinet, and `stacksdapp doctor` reports it as a failure.
 
 ## Stacks wallet
 
